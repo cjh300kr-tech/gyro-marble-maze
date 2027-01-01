@@ -184,11 +184,36 @@ canvas#board{display:block;border-radius:14px;touch-action:none;cursor:default;}
 .seg button{appearance:none;cursor:pointer;border:0;background:transparent;color:#bda183;
   font-size:12px;font-weight:800;padding:7px 0;border-radius:8px;}
 .seg button.on{background:linear-gradient(#c08c39,#8a5e22);color:#fff8e6;box-shadow:inset 0 1px 0 rgba(255,240,200,.45);}
+/* 구슬 속도 슬라이더 */
+.speed-row{display:flex;align-items:center;gap:8px;}
+.speed-label{font-size:11px;color:#a88d69;font-weight:700;flex:none;letter-spacing:.04em;}
+.speed-val{flex:none;min-width:46px;text-align:right;font-size:18px;font-weight:900;color:#ffe9c0;
+  line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 10px rgba(247,221,154,.35);}
+#speedSlider{flex:1;min-width:0;height:30px;margin:0;padding:0;-webkit-appearance:none;appearance:none;
+  background:transparent;cursor:pointer;touch-action:pan-y;}
+#speedSlider:focus{outline:none;}
+#speedSlider::-webkit-slider-runnable-track{height:8px;border-radius:999px;
+  background:linear-gradient(90deg,#d9a441 0%,#f7da95 var(--pct,48%),rgba(14,9,4,.85) var(--pct,48%));
+  border:1px solid rgba(217,164,65,.35);}
+#speedSlider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;
+  border:2px solid #ffe7ad;background:radial-gradient(circle at 35% 30%,#fff6dc,#e2b055 45%,#9a6a27);box-shadow:0 3px 8px rgba(0,0,0,.65);}
+#speedSlider::-moz-range-track{height:8px;border-radius:999px;background:rgba(14,9,4,.85);border:1px solid rgba(217,164,65,.35);}
+#speedSlider::-moz-range-progress{height:8px;border-radius:999px;background:linear-gradient(90deg,#d9a441,#f7da95);}
+#speedSlider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:2px solid #ffe7ad;
+  background:radial-gradient(circle at 35% 30%,#fff6dc,#e2b055 45%,#9a6a27);box-shadow:0 3px 8px rgba(0,0,0,.65);}
+.speed-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+.speed-presets button{appearance:none;cursor:pointer;border:1px solid rgba(217,164,65,.24);background:rgba(14,9,4,.72);
+  color:#bda183;font-size:12px;font-weight:800;padding:6px 0;border-radius:9px;letter-spacing:.01em;}
+.speed-presets button:active{transform:translateY(1px);}
+.speed-presets button.on{background:linear-gradient(#c08c39,#8a5e22);color:#fff8e6;border-color:#f7dd9a;
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.45);}
 @media (max-height:560px){
   .stat-v{font-size:15px;}
   .chip .d{display:none;}
   .btn{padding:8px 4px;font-size:11.5px;}
   .seg button{padding:5px 0;font-size:11px;}
+  .speed-val{font-size:15px;}
+  .speed-presets button{padding:4px 0;font-size:10.5px;}
 }
 </style>
 </head>
@@ -255,6 +280,17 @@ canvas#board{display:block;border-radius:14px;touch-action:none;cursor:default;}
       <button id="btnCalib" class="btn" type="button">◎ 영점 보정</button>
       <button id="btnMute" class="btn on" type="button">♪ 소리 켜짐</button>
     </div>
+    <div class="speed-row">
+      <label class="speed-label" for="speedSlider">구슬 속도</label>
+      <input type="range" id="speedSlider" min="1" max="30" step="1" value="15" aria-label="구슬 속도 배수">
+      <output class="speed-val" id="speedVal" for="speedSlider">15×</output>
+    </div>
+    <div class="speed-presets" id="speedPresets" role="group" aria-label="구슬 속도 프리셋">
+      <button type="button" data-speed="1">1×</button>
+      <button type="button" data-speed="5">5×</button>
+      <button type="button" data-speed="15">15×</button>
+      <button type="button" data-speed="30">30×</button>
+    </div>
     <div class="seg-row">
       <span class="seg-label">감도</span>
       <div class="seg" id="sensSeg" role="group" aria-label="감도 조절">
@@ -280,10 +316,14 @@ var BALL_R = 0.27;                // 구슬 반지름 (칸 단위)
 var HOLE_TRAP = 0.30;             // 구멍에 빠지는 판정 반경
 var HOLE_VIS = 0.355;             // 구멍의 시각적 반지름
 var GOAL_R = 0.30;                // 골인 판정 반경
-var GAIN_BASE = 22.5;             // 기울기 1.0당 가속도 (칸/초^2) — 기존 7.5의 3배
+var GAIN_BASE_ORIGIN = 7.5;       // 최초 기준 가속도 (칸/초^2) — 1× 기준
+var MAX_SPEED_ORIGIN = 5.5;       // 최초 기준 최고 속도 (칸/초) — 1× 기준
+var SPEED_MULT_MIN = 1, SPEED_MULT_MAX = 30, SPEED_MULT_DEFAULT = 15;
+var GAIN_BASE = GAIN_BASE_ORIGIN * SPEED_MULT_DEFAULT;         // 기울기 1.0당 가속도 — 15× = 112.5 (최초 7.5의 15배)
 var DAMP = 1.9;                   // 선형 감쇠(마찰) 계수
 var REST = 0.25;                  // 벽 반발 계수
-var MAX_SPEED = 16.5;             // 최고 속도 (칸/초) — 기존 5.5의 3배
+var MAX_SPEED = MAX_SPEED_ORIGIN * SPEED_MULT_DEFAULT;         // 최고 속도 — 15× = 82.5 (최초 5.5의 15배)
+var MAX_SUBSTEPS = 64;            // 한 물리 스텝의 서브스텝 상한 (30×·120Hz에서 필요 ≈15, 여유 4배 이상)
 var DT = 1 / 120;                 // 물리 고정 스텝 (초)
 var SENS_MULT = [0.62, 1.0, 1.55];
 var SENS_NAMES = ['부드러움', '표준', '민감'];
@@ -425,11 +465,14 @@ var resAttempts = $('resAttempts');
 var btnNext = $('btnNext');
 var btnMute = $('btnMute');
 var sensSeg = $('sensSeg');
+var speedSlider = $('speedSlider');
+var speedVal = $('speedVal');
+var speedPresets = $('speedPresets');
 
 /* =========================================================================
    저장값 (localStorage 안전 처리)
    ========================================================================= */
-var prefs = { best: {}, muted: false, sens: 1 };
+var prefs = { best: {}, muted: false, sens: 1, speedMult: SPEED_MULT_DEFAULT };
 function loadPrefs(){
   try {
     var raw = window.localStorage.getItem(STORE_KEY);
@@ -446,6 +489,8 @@ function loadPrefs(){
     }
     prefs.muted = !!o.muted;
     if (o.sens === 0 || o.sens === 1 || o.sens === 2) prefs.sens = o.sens;
+    var sm = Number(o.speedMult);
+    if (isFinite(sm)) prefs.speedMult = clamp(Math.round(sm), SPEED_MULT_MIN, SPEED_MULT_MAX);
   } catch (e) { /* 저장소를 쓸 수 없는 환경(사생활 보호 모드 등)은 조용히 무시 */ }
 }
 function savePrefs(){
@@ -1395,10 +1440,13 @@ function physicsStep(dt){
     b.vy *= MAX_SPEED / sp;
   }
 
-  /* 서브스텝: 한 스텝의 이동 거리를 구슬 반지름의 35% 이하로 쪼개 터널링(벽 뚫기) 방지 */
+  /* 서브스텝: 한 스텝의 이동 거리를 구슬 반지름의 35% 이하로 쪼개 터널링(벽 뚫기) 방지
+     30× (165칸/초)에서도 120Hz 기준 15서브스텝이면 충분하며, 상한 MAX_SUBSTEPS(64)는 그 4배 이상으로 넉넉히 둔다 */
   var dx = b.vx * dt, dy = b.vy * dt;
   var dist = Math.hypot(dx, dy);
-  var n = Math.max(1, Math.ceil(dist / (BALL_R * 0.35)));
+  var n = Math.ceil(dist / (BALL_R * 0.35));
+  if (!(n >= 1)) n = 1;
+  if (n > MAX_SUBSTEPS) n = MAX_SUBSTEPS;
   var impact = 0;
   for (var s = 0; s < n; s++){
     b.x += dx / n;
@@ -1663,6 +1711,37 @@ function applyPrefsToUI(){
     if (Number(btns[i].getAttribute('data-sens')) === prefs.sens) btns[i].classList.add('on');
     else btns[i].classList.remove('on');
   }
+  paintSpeedUI();
+}
+
+/* 구슬 속도 배수 적용: 상수(GAIN_BASE·MAX_SPEED)를 즉시 갱신하므로 다음 물리 프레임부터 반영된다 */
+function applySpeedMult(v){
+  var m = Math.round(Number(v));
+  if (!isFinite(m)) m = SPEED_MULT_DEFAULT;
+  m = clamp(m, SPEED_MULT_MIN, SPEED_MULT_MAX);
+  prefs.speedMult = m;
+  GAIN_BASE = GAIN_BASE_ORIGIN * m;
+  MAX_SPEED = MAX_SPEED_ORIGIN * m;
+  paintSpeedUI();
+  return m;
+}
+function paintSpeedUI(){
+  var m = prefs.speedMult;
+  if (speedSlider){
+    speedSlider.value = String(m);
+    if (speedSlider.style && typeof speedSlider.style.setProperty === 'function'){
+      var pct = (m - SPEED_MULT_MIN) / (SPEED_MULT_MAX - SPEED_MULT_MIN) * 100;
+      speedSlider.style.setProperty('--pct', pct.toFixed(1) + '%');
+    }
+  }
+  if (speedVal) speedVal.textContent = m + '×';
+  if (speedPresets){
+    var btns = speedPresets.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++){
+      if (Number(btns[i].getAttribute('data-speed')) === m) btns[i].classList.add('on');
+      else btns[i].classList.remove('on');
+    }
+  }
 }
 
 function bindEvents(){
@@ -1689,6 +1768,27 @@ function bindEvents(){
     savePrefs();
     Sound.click();
     showToast('감도: ' + SENS_NAMES[prefs.sens]);
+  });
+
+  /* 구슬 속도 슬라이더: 드래그 중(input)와 확정(change) 모두 즉시 반영·저장 */
+  speedSlider.addEventListener('input', function(){
+    applySpeedMult(speedSlider.value);
+    savePrefs();
+  });
+  speedSlider.addEventListener('change', function(){
+    applySpeedMult(speedSlider.value);
+    savePrefs();
+    Sound.click();
+    showToast('구슬 속도 ' + prefs.speedMult + '×');
+  });
+  speedPresets.addEventListener('click', function(ev){
+    var t = ev.target;
+    var v = t && t.getAttribute ? t.getAttribute('data-speed') : null;
+    if (v === null || v === undefined) return;
+    applySpeedMult(Number(v));
+    savePrefs();
+    Sound.click();
+    showToast('구슬 속도 ' + prefs.speedMult + '×');
   });
   $('btnAgain').addEventListener('click', function(){
     Sound.click();
@@ -1843,6 +1943,7 @@ function frame(ts){
    ========================================================================= */
 function init(){
   loadPrefs();
+  applySpeedMult(prefs.speedMult);
   buildChips();
   applyPrefsToUI();
   bindEvents();
@@ -1875,7 +1976,11 @@ function init(){
     window.__GYRO_MAZE__ = {
       G: G, sensor: sensor, prefs: prefs, STAGES: STAGES,
       startStage: startStage, onOrientation: onOrientation, physicsStep: physicsStep,
-      readTilt: readTilt, calibrate: calibrate, onWin: onWin, layout: layout
+      readTilt: readTilt, calibrate: calibrate, onWin: onWin, layout: layout,
+      applySpeedMult: applySpeedMult,
+      getSpeedParams: function(){
+        return { GAIN_BASE: GAIN_BASE, MAX_SPEED: MAX_SPEED, GAIN_BASE_ORIGIN: GAIN_BASE_ORIGIN, MAX_SPEED_ORIGIN: MAX_SPEED_ORIGIN, MAX_SUBSTEPS: MAX_SUBSTEPS, BALL_R: BALL_R };
+      }
     };
   } catch (e) { /* ignore */ }
 }
