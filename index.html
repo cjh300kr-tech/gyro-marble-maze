@@ -97,7 +97,10 @@ button{font-family:inherit;}
   flex:none;white-space:nowrap;font-size:10.5px;font-weight:800;letter-spacing:.01em;
   color:#ffd76a;background:rgba(20,12,6,.65);border:1px solid rgba(217,164,65,.26);
   border-radius:999px;padding:5px 8px;line-height:1.1;
+  appearance:none;-webkit-appearance:none;cursor:pointer;font-family:inherit;
 }
+#stageProgress:active{transform:translateY(1px);background:rgba(58,38,20,.85);}
+#stageProgress::after{content:' ▸';font-size:8px;opacity:.7;}
 .chip{
   position:relative;appearance:none;cursor:pointer;flex:0 0 auto;
   width:57px;padding:5px 0 4px;border-radius:11px;scroll-snap-align:center;
@@ -222,6 +225,19 @@ body.glass-ar .overlay .note{color:#dcf1fa;text-shadow:0 1px 3px rgba(0,0,0,.95)
 body.glass-ar #resultOverlay .result-time{text-shadow:0 2px 8px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.6);}
 body.glass-ar #resultOverlay .result-line{color:#f2fbff;text-shadow:0 1px 3px rgba(0,0,0,.95);}
 body.glass-ar #resultOverlay .result-line.record{color:#ffe08a;}
+body.glass-ar #resultOverlay .result-btns .btn{background:rgba(18,12,8,.86);color:#f3e4c8;}
+body.glass-ar #resultOverlay .result-btns .btn.primary{background:linear-gradient(#e2b055,#a4712a);color:#2a1708;}
+
+/* 결과 오버레이의 이력 보기 버튼 */
+.result-history{
+  appearance:none;-webkit-appearance:none;cursor:pointer;margin-top:1px;width:100%;max-width:300px;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:9px 10px;border-radius:12px;font-size:12.5px;font-weight:800;letter-spacing:.01em;
+  border:1px solid rgba(247,221,154,.45);background:rgba(28,17,8,.8);color:#ffe6ad;font-family:inherit;
+  box-shadow:0 3px 10px rgba(0,0,0,.35);
+}
+.result-history:active{transform:translateY(1px);background:rgba(58,38,20,.9);}
+body.glass-ar #resultOverlay .result-history{background:rgba(16,11,7,.86);color:#ffe6ad;text-shadow:0 1px 3px rgba(0,0,0,.9);}
 
 /* ---------- controls ---------- */
 #controls{flex:none;display:flex;flex-direction:column;gap:6px;position:relative;}
@@ -322,6 +338,120 @@ body.glass-ar #resultOverlay .result-line.record{color:#ffe08a;}
 .theme-opt.active .tsw{box-shadow:0 0 0 2px rgba(247,221,154,.8),inset 0 -2px 3px rgba(0,0,0,.35);}
 .theme-opt:active{transform:translateY(1px);}
 
+/* ---------- 클리어 기록장 모달 (#historyModal) ---------- */
+#historyModal{
+  position:fixed;inset:0;z-index:55;
+  display:flex;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);
+  background:rgba(4,4,8,.6);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  animation:fadeIn .18s ease-out;
+}
+body.glass-ar #historyModal{background:rgba(3,6,10,.58);}
+@keyframes hmPop{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}
+.hm-card{
+  width:100%;max-width:480px;max-height:100%;min-height:0;
+  display:flex;flex-direction:column;gap:8px;
+  padding:14px 14px 12px;border-radius:20px;
+  border:1px solid rgba(247,221,154,.36);
+  background:rgba(18,12,8,.94);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 22px 60px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,235,190,.08);
+  color:#f6e7cd;animation:hmPop .2s ease-out;
+}
+body.glass-ar .hm-card{background:rgba(14,12,12,.95);}
+.hm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:none;}
+.hm-title-wrap{display:flex;align-items:center;gap:9px;min-width:0;}
+.hm-crest{
+  flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:18px;line-height:1;background:linear-gradient(#4a2f13,#2a1a0b);border:1px solid rgba(247,221,154,.4);
+  box-shadow:inset 0 1px 0 rgba(255,240,200,.2);
+}
+.hm-title-text{min-width:0;}
+.hm-title-text h2{margin:0;font-size:17px;font-weight:900;letter-spacing:.02em;color:#ffe9c0;line-height:1.25;}
+.hm-sub{margin:2px 0 0;font-size:10.5px;font-weight:600;color:#cbb593;line-height:1.3;}
+.hm-x{
+  flex:none;appearance:none;-webkit-appearance:none;cursor:pointer;width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(247,221,154,.3);background:rgba(34,22,12,.8);color:#e8d3ae;
+  font-size:14px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;font-family:inherit;
+}
+.hm-x:active{transform:translateY(1px);}
+.hm-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:none;}
+.hm-cell{
+  min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;
+  padding:7px 3px 6px;border-radius:11px;background:rgba(36,24,13,.82);border:1px solid rgba(217,164,65,.24);
+}
+.hm-k{font-size:9.5px;font-weight:700;color:#c8b08c;letter-spacing:-.01em;line-height:1.2;word-break:keep-all;}
+.hm-v{font-size:14px;font-weight:900;color:#ffe6ad;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;}
+.hm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;flex:none;
+  background:rgba(8,5,3,.72);border:1px solid rgba(217,164,65,.24);border-radius:12px;}
+.hm-tab{appearance:none;-webkit-appearance:none;cursor:pointer;border:0;background:transparent;color:#c9b18e;
+  font-size:12.5px;font-weight:800;padding:8px 4px;border-radius:9px;letter-spacing:.01em;font-family:inherit;}
+.hm-tab:active{transform:translateY(1px);}
+.hm-tab.on{background:linear-gradient(#c08c39,#8a5e22);color:#fff8e6;box-shadow:inset 0 1px 0 rgba(255,240,200,.45);}
+.hm-body{flex:1 1 auto;min-height:96px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:1px 2px 1px 0;touch-action:pan-y;}
+.hm-pane{display:flex;flex-direction:column;gap:6px;}
+.hm-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:26px 14px 22px;}
+.hm-empty-ico{font-size:30px;line-height:1;opacity:.9;}
+.hm-empty-text{margin:0;font-size:12px;line-height:1.55;font-weight:600;color:#d8c6a8;max-width:280px;word-break:keep-all;}
+/* 최근 이력 행 */
+.h-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
+  padding:9px 11px;border-radius:12px;background:rgba(36,24,13,.82);border:1px solid rgba(217,164,65,.22);}
+.h-main{min-width:0;flex:1 1 auto;}
+.h-stage{font-size:12.5px;font-weight:800;color:#f8ecd4;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.h-meta{margin-top:3px;font-size:10.5px;font-weight:600;color:#cdb794;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.h-right{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+.h-time{font-size:15px;font-weight:900;color:#ffe6ad;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap;}
+.h-new{font-size:9.5px;font-weight:800;color:#2a1708;line-height:1;padding:3px 6px;border-radius:999px;
+  background:linear-gradient(#f7da95,#d9a441);box-shadow:0 2px 6px rgba(217,164,65,.3);white-space:nowrap;}
+/* 20단계별 최고 행 (버튼) */
+.s-row{appearance:none;-webkit-appearance:none;cursor:pointer;flex:none;width:100%;display:flex;align-items:center;gap:9px;text-align:left;
+  padding:8px 10px;border-radius:12px;background:rgba(36,24,13,.82);border:1px solid rgba(217,164,65,.22);color:#f6e7cd;
+  font-family:inherit;}
+.s-row:active{transform:translateY(1px);background:rgba(58,38,20,.9);}
+.s-row.uncleared{opacity:.85;}
+.s-row.current{border-color:rgba(247,221,154,.72);box-shadow:0 0 0 1px rgba(247,221,154,.22) inset;}
+.s-num{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11.5px;font-weight:900;color:#ffe9c0;background:rgba(14,9,4,.8);border:1px solid rgba(217,164,65,.4);}
+.s-row.cleared .s-num{background:linear-gradient(#c08c39,#8a5e22);color:#fff8e6;border-color:#f7dd9a;}
+.s-info{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:1px;}
+.s-name{font-size:12.5px;font-weight:800;color:#f8ecd4;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.s-sub{font-size:10px;font-weight:600;color:#cbb593;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.s-right{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.s-best{font-size:13px;font-weight:900;color:#ffe6ad;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap;}
+.s-row.uncleared .s-best{font-size:10.5px;font-weight:800;color:#c2ab88;}
+.s-count{font-size:9.5px;font-weight:800;color:#c2ab88;line-height:1.15;white-space:nowrap;}
+/* 하단 버튼 */
+.hm-foot{display:flex;gap:8px;flex:none;margin-top:2px;}
+.hm-btn{appearance:none;-webkit-appearance:none;cursor:pointer;flex:1;padding:11px 8px;border-radius:12px;font-size:12.5px;font-weight:800;
+  border:1px solid rgba(217,164,65,.34);background:linear-gradient(#35210f,#20130a);color:#f1dcb8;
+  font-family:inherit;letter-spacing:.01em;white-space:nowrap;}
+.hm-btn:active{transform:translateY(1px);}
+.hm-btn.primary{border-color:#ffe7ad;color:#2a1708;background:linear-gradient(#e2b055,#a4712a);
+  box-shadow:0 5px 16px rgba(217,164,65,.3),inset 0 1px 0 rgba(255,245,215,.7);}
+.hm-btn.danger{border-color:rgba(255,150,130,.45);color:#ffc9bd;background:rgba(60,20,14,.68);}
+.hm-btn.danger-solid{border-color:#ffc2b5;color:#1c0604;background:linear-gradient(#ffb3a1,#e06a52);
+  box-shadow:0 5px 16px rgba(212,87,63,.32),inset 0 1px 0 rgba(255,235,225,.6);}
+.hm-confirm{flex-direction:column;align-items:stretch;gap:7px;}
+.hm-confirm-text{font-size:11.5px;font-weight:700;color:#ffd9cf;text-align:center;line-height:1.4;word-break:keep-all;}
+.hm-confirm-btns{display:flex;gap:8px;}
+@media (max-width:360px){
+  .hm-k{font-size:8.5px;}
+  .hm-v{font-size:12.5px;}
+  .hm-card{padding:12px 10px 10px;gap:6px;}
+  .hm-title-text h2{font-size:15.5px;}
+  .h-time{font-size:13.5px;}
+}
+@media (max-height:620px){
+  .hm-card{gap:6px;padding-top:10px;padding-bottom:10px;}
+  .hm-crest{width:30px;height:30px;font-size:15px;}
+  .hm-empty{padding:14px 10px;}
+  .hm-btn{padding:9px 6px;font-size:11.5px;}
+  .s-row{padding:6px 8px;}
+  .h-row{padding:7px 9px;}
+}
+
 /* ---------- 세로 고정 안내 (모바일 터치 기기가 가로로 돌아갔을 때만 JS 가 표시) ---------- */
 #rotateGate{
   position:fixed;inset:0;z-index:60;
@@ -366,7 +496,7 @@ body.glass-ar #resultOverlay .result-line.record{color:#ffe08a;}
 
   <div id="stageRow">
     <nav id="stageChips" aria-label="스테이지 선택"></nav>
-    <span id="stageProgress" aria-label="클리어한 단계 수">★ 0/20</span>
+    <button id="stageProgress" type="button" aria-label="클리어 기록장 열기" title="클리어 기록장">★ 0/20</button>
   </div>
 
   <div id="statsBar">
@@ -405,6 +535,7 @@ body.glass-ar #resultOverlay .result-line.record{color:#ffe08a;}
           <button id="btnAgain" class="btn" type="button">다시하기</button>
           <button id="btnNext" class="btn primary" type="button">다음 단계 →</button>
         </div>
+        <button id="btnHistory" class="result-history" type="button">🏆 이력 보기</button>
       </div>
     </div>
   </main>
@@ -448,6 +579,51 @@ body.glass-ar #resultOverlay .result-line.record{color:#ffe08a;}
     </div>
   </footer>
 
+</div>
+
+<!-- 클리어 기록장 모달 -->
+<div id="historyModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+  <div class="hm-card" id="histCard">
+    <div class="hm-head">
+      <div class="hm-title-wrap">
+        <span class="hm-crest" aria-hidden="true">🏆</span>
+        <div class="hm-title-text">
+          <h2 id="histTitle">클리어 기록장</h2>
+          <p class="hm-sub">클리어할 때마다 자동으로 기록돼요</p>
+        </div>
+      </div>
+      <button id="histCloseX" class="hm-x" type="button" aria-label="기록장 닫기">✕</button>
+    </div>
+
+    <div class="hm-summary" aria-label="클리어 요약">
+      <div class="hm-cell"><span class="hm-k">클리어 단계</span><span class="hm-v" id="sumStages">0/20</span></div>
+      <div class="hm-cell"><span class="hm-k">총 클리어</span><span class="hm-v" id="sumClears">0회</span></div>
+      <div class="hm-cell"><span class="hm-k">최단 기록</span><span class="hm-v" id="sumBest">--</span></div>
+      <div class="hm-cell"><span class="hm-k">누적 클리어 시간</span><span class="hm-v" id="sumTotal">--</span></div>
+    </div>
+
+    <div class="hm-tabs" role="tablist" aria-label="기록 보기 방식">
+      <button id="tabRecent" class="hm-tab on" type="button" role="tab" aria-selected="true" aria-controls="histRecent">최근 이력</button>
+      <button id="tabStages" class="hm-tab" type="button" role="tab" aria-selected="false" aria-controls="histStages">20단계별 최고</button>
+    </div>
+
+    <div class="hm-body" id="histBody">
+      <div class="hm-pane" id="histRecent" role="tabpanel" aria-labelledby="tabRecent"></div>
+      <div class="hm-pane hidden" id="histStages" role="tabpanel" aria-labelledby="tabStages"></div>
+    </div>
+
+    <div class="hm-foot" id="histFoot">
+      <button id="histReset" class="hm-btn danger" type="button">기록 초기화</button>
+      <button id="histClose" class="hm-btn primary" type="button">닫기</button>
+    </div>
+    <div class="hm-foot hm-confirm hidden" id="histConfirmRow">
+      <span class="hm-confirm-text">클리어 이력과 단계별 최고 기록을 모두 지울까요?</span>
+      <div class="hm-confirm-btns">
+        <button id="histResetNo" class="hm-btn" type="button">취소</button>
+        <button id="histResetYes" class="hm-btn danger-solid" type="button">초기화</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 모바일 터치 기기가 가로로 돌아갔을 때만 JS 가 보여 주는 세로 고정 안내 -->
@@ -933,6 +1109,24 @@ var themeSwatch = $('themeSwatch');
 var themePanel = $('themePanel');
 var themeGrid = $('themeGrid');
 var stageProgress = $('stageProgress');
+var historyModal = $('historyModal');
+var btnHistory = $('btnHistory');
+var histCloseX = $('histCloseX');
+var histCloseBtn = $('histClose');
+var histBody = $('histBody');
+var histRecent = $('histRecent');
+var histStages = $('histStages');
+var tabRecent = $('tabRecent');
+var tabStages = $('tabStages');
+var sumStages = $('sumStages');
+var sumClears = $('sumClears');
+var sumBest = $('sumBest');
+var sumTotal = $('sumTotal');
+var histReset = $('histReset');
+var histFoot = $('histFoot');
+var histConfirmRow = $('histConfirmRow');
+var histResetYes = $('histResetYes');
+var histResetNo = $('histResetNo');
 var themeColorMeta = null;
 try { if (document.querySelector) themeColorMeta = document.querySelector('meta[name="theme-color"]'); } catch (e) { themeColorMeta = null; }
 
@@ -967,6 +1161,94 @@ function loadPrefs(){
 }
 function savePrefs(){
   try { window.localStorage.setItem(STORE_KEY, JSON.stringify(prefs)); } catch (e) { /* ignore */ }
+}
+
+/* =========================================================================
+   클리어 이력 저장 (localStorage 키 gyroMaze.v1.history, 최신순 최대 200건)
+   항목: { at, stage, name, time(초), tries, speed, theme, isNewBest }
+   ========================================================================= */
+var HISTORY_KEY = 'gyroMaze.v1.history';
+var HISTORY_MAX = 200;
+var historyEntries = [];
+
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function nowIso(){
+  var d = new Date();
+  var off = -d.getTimezoneOffset();
+  var sign = off >= 0 ? '+' : '-';
+  var ao = Math.abs(off);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+    'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) +
+    sign + pad2(Math.floor(ao / 60)) + ':' + pad2(ao % 60);
+}
+function sanitizeHistoryEntry(o){
+  if (!o || typeof o !== 'object') return null;
+  var stage = Number(o.stage);
+  if (!isFinite(stage)) return null;
+  stage = Math.floor(stage);
+  if (stage < 0 || stage >= STAGES.length) return null;
+  var time = Number(o.time);
+  if (!isFinite(time) || time < 0) time = 0;
+  time = Math.round(time * 10) / 10;
+  var tries = Number(o.tries);
+  if (!isFinite(tries) || tries < 1) tries = 1;
+  tries = Math.floor(tries);
+  var speed = Number(o.speed);
+  if (!isFinite(speed)) speed = SPEED_MULT_DEFAULT;
+  speed = clamp(Math.round(speed), SPEED_MULT_MIN, SPEED_MULT_MAX);
+  var at = o.at;
+  if (typeof at !== 'string' && typeof at !== 'number') at = '';
+  var theme = (typeof o.theme === 'string' && getTheme(o.theme)) ? o.theme : 'wood';
+  var name = (typeof o.name === 'string' && o.name) ? o.name : STAGES[stage].name;
+  return { at: at, stage: stage, name: name, time: time, tries: tries, speed: speed, theme: theme, isNewBest: !!o.isNewBest };
+}
+function loadHistory(){
+  historyEntries = [];
+  try {
+    var raw = window.localStorage.getItem(HISTORY_KEY);
+    if (!raw) return;
+    var arr = JSON.parse(raw);
+    if (!arr || typeof arr.length !== 'number') return;
+    for (var i = 0; i < arr.length && historyEntries.length < HISTORY_MAX; i++){
+      var e = sanitizeHistoryEntry(arr[i]);
+      if (e) historyEntries.push(e);
+    }
+  } catch (err) { historyEntries = []; }
+}
+function saveHistory(){
+  try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(historyEntries)); } catch (err) { /* ignore */ }
+}
+function addHistoryEntry(entry){
+  var e = sanitizeHistoryEntry(entry);
+  if (!e) return null;
+  historyEntries.unshift(e);
+  if (historyEntries.length > HISTORY_MAX) historyEntries.length = HISTORY_MAX;
+  saveHistory();
+  return e;
+}
+function stageBestMs(i){
+  var b = prefs.best[String(i)];
+  if (typeof b === 'number' && isFinite(b) && b > 0) return b;
+  /* 기존 best 가 없는 단계는 이력에서 최고 기록을 찾는다 */
+  var best = null;
+  for (var k = 0; k < historyEntries.length; k++){
+    var e = historyEntries[k];
+    if (e.stage === i){
+      var t = e.time * 1000;
+      if (best === null || t < best) best = t;
+    }
+  }
+  return best;
+}
+function stageClearCount(i){
+  var n = 0;
+  for (var k = 0; k < historyEntries.length; k++){ if (historyEntries[k].stage === i) n++; }
+  return n;
+}
+function countClearedStages(){
+  var n = 0;
+  for (var i = 0; i < STAGES.length; i++){ if (stageBestMs(i) !== null) n++; }
+  return n;
 }
 
 /* =========================================================================
@@ -2958,6 +3240,17 @@ function onWin(){
   var isNew = (prev === null || ms < prev);
   if (isNew){ prefs.best[key] = ms; savePrefs(); }
   G.lastResult = { ms: ms, isNew: isNew, prev: prev };
+  /* 클리어 이력 기록 (최신순, 최대 200건) */
+  addHistoryEntry({
+    at: nowIso(),
+    stage: G.stage,
+    name: STAGES[G.stage].name,
+    time: Math.round(ms / 100) / 10,
+    tries: G.attempts,
+    speed: prefs.speedMult,
+    theme: currentTheme,
+    isNewBest: isNew
+  });
   paintTime(); paintBest(); paintChips();
 }
 
@@ -3290,6 +3583,225 @@ function selectTheme(id){
 }
 
 /* =========================================================================
+   클리어 기록장 모달 (#historyModal)
+   열기: 상단 ★ N/20 배지, 클리어 결과 오버레이의 '이력 보기' 버튼
+   ========================================================================= */
+var historyOpen = false;
+var historyTab = 'recent';
+
+function mkEl(tag, cls, text){
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  return e;
+}
+function fmtSec(sec){
+  if (typeof sec !== 'number' || !isFinite(sec) || sec < 0) return '--';
+  return (Math.round(sec * 10) / 10).toFixed(1) + '초';
+}
+function fmtDur(sec){
+  if (typeof sec !== 'number' || !isFinite(sec) || sec < 0) return '--';
+  var t = Math.round(sec * 10) / 10;
+  if (t < 60) return t.toFixed(1) + '초';
+  var totalSec = Math.round(t);
+  var m = Math.floor(totalSec / 60), s = totalSec % 60;
+  if (m >= 60){
+    var h = Math.floor(m / 60), mm = m % 60;
+    return h + '시간 ' + mm + '분';
+  }
+  return m + '분 ' + s + '초';
+}
+/* 저장된 ISO 문자열(예: 2027-01-01T15:50:12+09:00)에서 그때의 지역 시각을 그대로 뽑아 'M/D HH:MM' 으로 */
+function formatHistWhen(at){
+  if (typeof at === 'string'){
+    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(at);
+    if (m) return Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] + ':' + m[5];
+  }
+  if (typeof at === 'number' || typeof at === 'string'){
+    var d = new Date(at);
+    if (!isNaN(d.getTime())){
+      return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+  }
+  return '--';
+}
+
+function renderHistorySummary(){
+  if (!sumStages) return;
+  var cleared = countClearedStages();
+  var total = historyEntries.length;
+  if (total < cleared) total = cleared;   /* 기존 best 만 있던 시절의 클리어도 최소 1회로 센다 */
+  var fastest = null, sum = 0;
+  for (var i = 0; i < historyEntries.length; i++){
+    var t = Number(historyEntries[i].time);
+    if (!isFinite(t)) continue;
+    if (fastest === null || t < fastest) fastest = t;
+    sum += t;
+  }
+  if (fastest === null){
+    for (var k = 0; k < STAGES.length; k++){
+      var b = prefs.best[String(k)];
+      if (typeof b === 'number' && isFinite(b) && b > 0){
+        var bs = b / 1000;
+        if (fastest === null || bs < fastest) fastest = bs;
+      }
+    }
+  }
+  sumStages.textContent = cleared + '/' + STAGES.length;
+  sumClears.textContent = total + '회';
+  sumBest.textContent = fastest === null ? '--' : fmtSec(fastest);
+  sumTotal.textContent = sum > 0 ? fmtDur(sum) : '--';
+}
+
+function buildHistoryRow(e){
+  var row = mkEl('div', 'h-row');
+  var main = mkEl('div', 'h-main');
+  main.appendChild(mkEl('div', 'h-stage', (e.stage + 1) + '단계 · ' + e.name));
+  var th = getTheme(e.theme);
+  main.appendChild(mkEl('div', 'h-meta',
+    formatHistWhen(e.at) + ' · 시도 ' + e.tries + '회 · ' + e.speed + '× · ' + (th ? th.name : e.theme)));
+  var right = mkEl('div', 'h-right');
+  right.appendChild(mkEl('div', 'h-time', fmtSec(e.time)));
+  if (e.isNewBest) right.appendChild(mkEl('span', 'h-new', '신기록'));
+  row.appendChild(main);
+  row.appendChild(right);
+  return row;
+}
+
+function renderHistoryRecent(){
+  if (!histRecent) return;
+  histRecent.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  if (!historyEntries.length){
+    var empty = mkEl('div', 'hm-empty');
+    var ico = mkEl('div', 'hm-empty-ico', '🏆');
+    ico.setAttribute('aria-hidden', 'true');
+    var msg;
+    if (countClearedStages() > 0){
+      msg = '아직 남아 있는 이력이 없어요. 이전에 클리어한 최고 기록은 [20단계별 최고] 탭에서 볼 수 있어요.';
+    } else {
+      msg = '아직 클리어 이력이 없어요. 단계를 클리어하면 이곳에 자동으로 기록돼요.';
+    }
+    empty.appendChild(ico);
+    empty.appendChild(mkEl('p', 'hm-empty-text', msg));
+    frag.appendChild(empty);
+  } else {
+    for (var i = 0; i < historyEntries.length; i++){
+      frag.appendChild(buildHistoryRow(historyEntries[i]));
+    }
+  }
+  histRecent.appendChild(frag);
+}
+
+function renderHistoryStages(){
+  if (!histStages) return;
+  histStages.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < STAGES.length; i++){
+    var bestMs = stageBestMs(i);
+    var cnt = stageClearCount(i);
+    var cleared = (bestMs !== null);
+    var b = mkEl('button', 's-row ' + (cleared ? 'cleared' : 'uncleared') + (i === G.stage ? ' current' : ''));
+    b.type = 'button';
+    b.setAttribute('data-stage', String(i));
+    b.setAttribute('aria-label', (i + 1) + '단계 ' + STAGES[i].name +
+      (cleared ? ', 최고 ' + fmtSec(bestMs / 1000) : ', 미클리어') + ' — 탭하여 시작');
+    b.appendChild(mkEl('span', 's-num', String(i + 1)));
+    var info = mkEl('span', 's-info');
+    info.appendChild(mkEl('span', 's-name', STAGES[i].name));
+    info.appendChild(mkEl('span', 's-sub', STAGES[i].sub));
+    b.appendChild(info);
+    var right = mkEl('span', 's-right');
+    right.appendChild(mkEl('span', 's-best', cleared ? fmtSec(bestMs / 1000) : '미클리어'));
+    right.appendChild(mkEl('span', 's-count', cleared ? (cnt > 0 ? '클리어 ' + cnt + '회' : '이전 기록') : '도전 →'));
+    b.appendChild(right);
+    (function(idx){
+      b.addEventListener('click', function(){ onHistoryStageTap(idx); });
+    })(i);
+    frag.appendChild(b);
+  }
+  histStages.appendChild(frag);
+}
+
+function setHistoryTab(tab){
+  historyTab = (tab === 'stages') ? 'stages' : 'recent';
+  var rec = (historyTab === 'recent');
+  if (tabRecent && tabStages && histRecent && histStages){
+    if (rec){
+      tabRecent.classList.add('on'); tabRecent.setAttribute('aria-selected', 'true');
+      tabStages.classList.remove('on'); tabStages.setAttribute('aria-selected', 'false');
+      histRecent.classList.remove('hidden');
+      histStages.classList.add('hidden');
+    } else {
+      tabStages.classList.add('on'); tabStages.setAttribute('aria-selected', 'true');
+      tabRecent.classList.remove('on'); tabRecent.setAttribute('aria-selected', 'false');
+      histStages.classList.remove('hidden');
+      histRecent.classList.add('hidden');
+    }
+  }
+  if (histBody) histBody.scrollTop = 0;
+}
+
+function renderHistoryModal(){
+  renderHistorySummary();
+  renderHistoryRecent();
+  renderHistoryStages();
+  setHistoryTab(historyTab);
+  cancelResetConfirm();
+}
+
+function openHistoryModal(tab){
+  if (!historyModal) return;
+  closeThemePanel();
+  historyTab = (tab === 'stages') ? 'stages' : 'recent';
+  historyOpen = true;
+  renderHistoryModal();
+  historyModal.classList.remove('hidden');
+  try { if (histCloseBtn && histCloseBtn.focus) histCloseBtn.focus(); } catch (e) { /* ignore */ }
+}
+
+function closeHistoryModal(){
+  if (!historyModal || !historyOpen) return;
+  historyOpen = false;
+  historyModal.classList.add('hidden');
+  cancelResetConfirm();
+}
+
+function onHistoryStageTap(idx){
+  Sound.click();
+  closeHistoryModal();
+  var i = clamp(idx, 0, STAGES.length - 1);
+  if (G.phase === 'title'){
+    G.stage = i;
+    onStartTap();
+  } else {
+    startStage(i);
+  }
+}
+
+function armResetConfirm(){
+  if (!histFoot || !histConfirmRow) return;
+  histFoot.classList.add('hidden');
+  histConfirmRow.classList.remove('hidden');
+}
+function cancelResetConfirm(){
+  if (!histFoot || !histConfirmRow) return;
+  histFoot.classList.remove('hidden');
+  histConfirmRow.classList.add('hidden');
+}
+function doResetHistory(){
+  historyEntries = [];
+  prefs.best = {};
+  saveHistory();
+  savePrefs();
+  cancelResetConfirm();
+  paintChips();
+  paintBest();
+  renderHistoryModal();
+  showToast('클리어 기록을 초기화했어요');
+}
+
+/* =========================================================================
    전체화면 · 세로 방향 고정
    ========================================================================= */
 var rotateGateOn = false;
@@ -3506,6 +4018,17 @@ function paintSpeedUI(){
 
 function bindEvents(){
   $('btnStart').addEventListener('click', onStartTap);
+  /* 클리어 기록장: 상단 ★ 배지·결과 오버레이의 이력 보기 버튼으로 열고, 탭·초기화·닫기 */
+  if (stageProgress) stageProgress.addEventListener('click', function(){ Sound.click(); openHistoryModal('recent'); });
+  if (btnHistory) btnHistory.addEventListener('click', function(){ Sound.click(); openHistoryModal('recent'); });
+  if (histCloseBtn) histCloseBtn.addEventListener('click', function(){ Sound.click(); closeHistoryModal(); });
+  if (histCloseX) histCloseX.addEventListener('click', function(){ Sound.click(); closeHistoryModal(); });
+  if (historyModal) historyModal.addEventListener('click', function(ev){ if (ev.target === historyModal) closeHistoryModal(); });
+  if (tabRecent) tabRecent.addEventListener('click', function(){ Sound.click(); setHistoryTab('recent'); });
+  if (tabStages) tabStages.addEventListener('click', function(){ Sound.click(); setHistoryTab('stages'); });
+  if (histReset) histReset.addEventListener('click', function(){ Sound.click(); armResetConfirm(); });
+  if (histResetNo) histResetNo.addEventListener('click', function(){ Sound.click(); cancelResetConfirm(); });
+  if (histResetYes) histResetYes.addEventListener('click', function(){ Sound.click(); doResetHistory(); });
   /* 바닥 테마 버튼·팝오버 */
   if (themeBtn) themeBtn.addEventListener('click', toggleThemePanel);
   try {
@@ -3624,6 +4147,10 @@ function bindEvents(){
   /* 키보드 (데스크톱 확인용) */
   window.addEventListener('keydown', function(ev){
     var k = ev.key;
+    if (historyOpen){
+      if (k === 'Escape') closeHistoryModal();
+      return;
+    }
     if (k === 'Escape' && themePanelOpen){ closeThemePanel(); return; }
     /* 속도 슬라이더에 포커스가 있을 때는 화살표 키를 슬라이더 조작에 양보 */
     if (ev.target === speedSlider) return;
@@ -3662,8 +4189,8 @@ function bindEvents(){
 var lastTs = 0, acc = 0;
 function frame(ts){
   requestAnimationFrame(frame);
-  /* 폰이 가로로 돌아가 세로 고정 안내가 떠 있는 동안에는 게임을 멈춰 둔다 */
-  if (rotateGateOn){ lastTs = ts; return; }
+  /* 폰이 가로로 돌아가 세로 고정 안내가 떠 있거나 기록장을 열어 둔 동안에는 게임을 멈춰 둔다 */
+  if (rotateGateOn || historyOpen){ lastTs = ts; return; }
   if (!lastTs) lastTs = ts;
   var dt = (ts - lastTs) / 1000;
   lastTs = ts;
@@ -3718,6 +4245,7 @@ function frame(ts){
    ========================================================================= */
 function init(){
   loadPrefs();
+  loadHistory();
   applySpeedMult(prefs.speedMult);
   buildChips();
   buildThemeOptions();
@@ -3768,6 +4296,10 @@ function init(){
       startCamera: startCamera, stopCamera: stopCamera, invalidateBoard: invalidateBoard,
       getTheme: function(){ return currentTheme; },
       scrollChipIntoView: scrollChipIntoView,
+      openHistoryModal: openHistoryModal, closeHistoryModal: closeHistoryModal,
+      setHistoryTab: setHistoryTab, doResetHistory: doResetHistory, loadHistory: loadHistory,
+      getHistory: function(){ return historyEntries; },
+      isHistoryOpen: function(){ return historyOpen; },
       getSpeedParams: function(){
         return { GAIN_BASE: GAIN_BASE, MAX_SPEED: MAX_SPEED, GAIN_BASE_ORIGIN: GAIN_BASE_ORIGIN, MAX_SPEED_ORIGIN: MAX_SPEED_ORIGIN, MAX_SUBSTEPS: MAX_SUBSTEPS, BALL_R: BALL_R };
       }
