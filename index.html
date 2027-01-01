@@ -1844,6 +1844,8 @@ function bindEvents(){
 
   /* 키보드 (데스크톱 확인용) */
   window.addEventListener('keydown', function(ev){
+    /* 속도 슬라이더에 포커스가 있을 때는 화살표 키를 슬라이더 조작에 양보 */
+    if (ev.target === speedSlider) return;
     var k = ev.key;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') G.keys.left = true;
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') G.keys.right = true;
