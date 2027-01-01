@@ -5,7 +5,7 @@
  */
 'use strict';
 
-var CACHE = 'gyro-marble-maze-v1';
+var CACHE = 'gyro-marble-maze-v2';
 
 var PRECACHE = [
   './',

@@ -44,6 +44,15 @@ button{font-family:inherit;}
 #btnInstall.show{display:inline-flex;}
 #btnInstall:active{transform:translateY(1px);}
 @media (display-mode:standalone){ #btnInstall{display:none !important;} }
+/* 전체화면 토글: Fullscreen API 를 지원하는 브라우저에서만 JS 가 .show 를 붙인다 */
+#btnFull{
+  flex:none;appearance:none;cursor:pointer;display:none;align-items:center;gap:4px;
+  padding:5px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;
+  border:1px solid rgba(247,221,154,.34);background:rgba(20,12,6,.65);color:#e6d2ae;
+}
+#btnFull.show{display:inline-flex;}
+#btnFull:active{transform:translateY(1px);}
+#btnFull.on{border-color:rgba(247,221,154,.7);color:#ffe9c0;background:linear-gradient(#4a2f13,#2a1a0b);}
 .brand{display:flex;align-items:center;gap:9px;min-width:0;}
 .brand-mark{
   flex:none;width:34px;height:34px;border-radius:50%;
@@ -228,6 +237,27 @@ canvas#board{display:block;border-radius:14px;touch-action:none;cursor:default;}
   .speed-val{font-size:15px;}
   .speed-presets button{padding:4px 0;font-size:10.5px;}
 }
+
+/* ---------- 세로 고정 안내 (모바일 터치 기기가 가로로 돌아갔을 때만 JS 가 표시) ---------- */
+#rotateGate{
+  position:fixed;inset:0;z-index:60;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  padding:24px;text-align:center;background:radial-gradient(circle at 50% 38%,#2e1c0d 0%,#0a0604 78%);
+}
+#rotateGate .rotate-ico{
+  position:relative;width:52px;height:82px;border-radius:12px;flex:none;
+  border:3px solid #f0c265;background:rgba(240,194,101,.08);
+  box-shadow:0 0 0 4px rgba(240,194,101,.14),0 10px 24px rgba(0,0,0,.5);
+  animation:rotateHint 2s ease-in-out infinite;
+}
+#rotateGate .rotate-ico::after{
+  content:'';position:absolute;left:50%;bottom:6px;transform:translateX(-50%);
+  width:16px;height:3px;border-radius:2px;background:#f0c265;
+}
+@keyframes rotateHint{0%,15%{transform:rotate(-90deg);}55%,100%{transform:rotate(0deg);}}
+#rotateGate h2{margin:4px 0 0;font-size:20px;font-weight:900;letter-spacing:.02em;color:#ffe9c0;}
+#rotateGate p{margin:0;font-size:12.5px;line-height:1.5;font-weight:600;color:#c9ad86;word-break:keep-all;}
+@media (prefers-reduced-motion:reduce){ #rotateGate .rotate-ico{animation:none;} }
 </style>
 </head>
 <body>
@@ -242,6 +272,7 @@ canvas#board{display:block;border-radius:14px;touch-action:none;cursor:default;}
       </div>
     </div>
     <div class="top-actions">
+      <button id="btnFull" type="button" aria-label="전체화면으로 보기">전체화면</button>
       <button id="btnInstall" type="button" aria-label="앱으로 설치">앱 설치</button>
       <div id="sensorBadge" class="badge badge-perm" role="status" aria-live="polite">
         <span class="dot"></span><span id="sensorText">권한 필요</span>
@@ -317,6 +348,13 @@ canvas#board{display:block;border-radius:14px;touch-action:none;cursor:default;}
     </div>
   </footer>
 
+</div>
+
+<!-- 모바일 터치 기기가 가로로 돌아갔을 때만 JS 가 보여 주는 세로 고정 안내 -->
+<div id="rotateGate" class="hidden" role="alert" aria-live="assertive">
+  <div class="rotate-ico" aria-hidden="true"></div>
+  <h2>세로로 돌려 주세요</h2>
+  <p>휴대폰을 세로로 들면 기울기 방향이 정확해요.<br>세로로 돌리면 바로 이어서 게임할 수 있어요.</p>
 </div>
 
 <script>
@@ -484,6 +522,8 @@ var sensSeg = $('sensSeg');
 var speedSlider = $('speedSlider');
 var speedVal = $('speedVal');
 var speedPresets = $('speedPresets');
+var fullBtn = $('btnFull');
+var rotateGate = $('rotateGate');
 
 /* =========================================================================
    저장값 (localStorage 안전 처리)
@@ -709,6 +749,17 @@ function layout(){
   if (ctx) ctx.setTransform(dprCur, 0, 0, dprCur, 0, 0);
   buildStatic();
   draw(performance.now());
+}
+
+/* 화면 크기·전체화면·회전 변화 때마다 보드 크기를 다시 계산 (rAF 로 합쳐 호출) */
+var resizeRaf = 0;
+function queueLayout(){
+  if (resizeRaf) return;
+  resizeRaf = requestAnimationFrame(function(){
+    resizeRaf = 0;
+    updateRotateGate();
+    layout();
+  });
 }
 
 function buildStatic(){
@@ -1673,11 +1724,123 @@ function showToast(msg, ms){
 }
 
 /* =========================================================================
+   전체화면 · 세로 방향 고정
+   ========================================================================= */
+var rotateGateOn = false;
+
+function getFsElement(){
+  return document.fullscreenElement || document.webkitFullscreenElement ||
+    document.mozFullScreenElement || document.msFullscreenElement || null;
+}
+function getFsRequest(el){
+  return el.requestFullscreen || el.webkitRequestFullscreen ||
+    el.webkitRequestFullScreen || el.mozRequestFullScreen || el.msRequestFullscreen || null;
+}
+/* 사용자 제스처(시작하기 클릭) 안에서 동기 호출해야 브라우저가 전체화면을 허용한다.
+   이미 전체화면이거나 미지원(iOS Safari·일부 standalone PWA)이면 오류 없이 넘어간다. */
+function enterFullscreen(){
+  try {
+    if (getFsElement()) return;
+    var el = document.documentElement;
+    var req = getFsRequest(el);
+    if (!req) return;
+    var p;
+    if (el.requestFullscreen) p = el.requestFullscreen({ navigationUI: 'hide' });
+    else p = req.call(el);
+    if (p && typeof p.then === 'function'){
+      p.then(function(){
+        lockPortrait();
+        updateFullBtn();
+        queueLayout();
+      }, function(){ /* 거부·미지원: 무시 */ });
+    }
+  } catch (e) { /* ignore */ }
+}
+function exitFullscreen(){
+  try {
+    var fn = document.exitFullscreen || document.webkitExitFullscreen ||
+      document.webkitCancelFullScreen || document.mozCancelFullScreen || document.msExitFullscreen;
+    if (!fn) return;
+    var p = fn.call(document);
+    if (p && typeof p.then === 'function') p.then(null, function(){});
+  } catch (e) { /* ignore */ }
+}
+function toggleFullscreen(){
+  if (getFsElement()) exitFullscreen(); else enterFullscreen();
+}
+function updateFullBtn(){
+  if (!fullBtn) return;
+  var supported = !!getFsRequest(document.documentElement) || !!getFsElement();
+  if (!supported){ fullBtn.classList.remove('show'); return; }
+  var on = !!getFsElement();
+  fullBtn.classList.add('show');
+  fullBtn.textContent = on ? '나가기' : '전체화면';
+  fullBtn.setAttribute('aria-label', on ? '전체화면 나가기' : '전체화면으로 보기');
+  if (on) fullBtn.classList.add('on'); else fullBtn.classList.remove('on');
+}
+/* 세로 방향 고정: 전체화면에서만 허용하는 브라우저가 많아 진입 직후와 fullscreenchange 때마다 시도.
+   'portrait' 가 거부되면 'portrait-primary' 로 한 번 더 시도하고, 둘 다 안 되면 조용히 넘어간다. */
+var portraitLockDone = false;
+function lockPortrait(){
+  try {
+    if (portraitLockDone) return;
+    var so = window.screen && window.screen.orientation;
+    if (!so || typeof so.lock !== 'function') return;
+    var onOk = function(){ portraitLockDone = true; };
+    var tryPrimary = function(){
+      try {
+        var p2 = so.lock('portrait-primary');
+        if (p2 && typeof p2.then === 'function') p2.then(onOk, function(){});
+      } catch (e) { /* ignore */ }
+    };
+    var p = so.lock('portrait');
+    if (p && typeof p.then === 'function') p.then(onOk, tryPrimary);
+  } catch (e) { /* 미지원(iOS Safari 등): 회전 안내 오버레이로 대체 */ }
+}
+function onFullscreenChange(){
+  updateFullBtn();
+  if (getFsElement()) lockPortrait();
+  else portraitLockDone = false;   /* 전체화면을 나가면 브라우저가 방향 잠금을 풀어 주므로 다음 진입 때 다시 시도 */
+  queueLayout();
+  /* 주소줄·시스템 바가 접히는 전환 애니메이션이 끝난 뒤 한 번 더 재계산 */
+  setTimeout(queueLayout, 120);
+  setTimeout(queueLayout, 420);
+}
+/* 모바일 터치 기기인지 판별 — 데스크톱 PC(터치 노트북 포함) 가로 화면은 절대 가리지 않는다 */
+function isTouchMobile(){
+  try {
+    if (window.matchMedia){
+      if (window.matchMedia('(pointer: coarse)').matches) return true;
+      if (window.matchMedia('(hover: none) and (any-pointer: coarse)').matches) return true;
+      return false;   /* 주 포인터가 마우스·트랙패드(fine)면 데스크톱으로 본다 */
+    }
+  } catch (e) { /* ignore */ }
+  var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  return touch && Math.min(window.innerWidth, window.innerHeight) <= 480;
+}
+/* orientation.lock 을 지원하지 않는 브라우저에서 폰이 가로로 돌아갔을 때만 세로 안내를 띄운다 */
+function updateRotateGate(){
+  if (!rotateGate) return;
+  var w = window.innerWidth, h = window.innerHeight;
+  var landscape = w > h * 1.08;
+  try {
+    if (window.matchMedia && window.matchMedia('(orientation: landscape)').matches && w > h) landscape = true;
+  } catch (e) { /* ignore */ }
+  var show = landscape && isTouchMobile() && h <= 600;
+  rotateGateOn = show;
+  if (show) rotateGate.classList.remove('hidden');
+  else rotateGate.classList.add('hidden');
+}
+
+/* =========================================================================
    버튼 · 입력
    ========================================================================= */
 function onStartTap(){
   Sound.unlock();
   Sound.click();
+  /* 사용자 제스처 안에서 곧바로: 전체화면 전환 → 세로 방향 고정 시도 */
+  enterFullscreen();
+  lockPortrait();
   startOverlay.classList.add('hidden');
   startSensor();
   startStage(G.stage);
@@ -1762,6 +1925,14 @@ function paintSpeedUI(){
 
 function bindEvents(){
   $('btnStart').addEventListener('click', onStartTap);
+  if (fullBtn){
+    fullBtn.addEventListener('click', function(){
+      Sound.click();
+      toggleFullscreen();
+    });
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   $('btnRetry').addEventListener('click', function(){
     Sound.click();
     if (G.phase === 'title'){ onStartTap(); return; }
@@ -1879,20 +2050,11 @@ function bindEvents(){
     else if (k === 'ArrowDown' || k === 's' || k === 'S') G.keys.down = false;
   });
 
-  var resizeRaf = 0;
-  function queueLayout(){
-    if (resizeRaf) return;
-    resizeRaf = requestAnimationFrame(function(){
-      resizeRaf = 0;
-      layout();
-      /* 화면이 가로로 넘어가면 기울기 방향이 어긋나므로 안내 */
-      if (window.innerWidth > window.innerHeight * 1.1 && G.phase !== 'title'){
-        showToast('세로로 들면 기울기 방향이 정확해요', 2400);
-      }
-    });
-  }
   window.addEventListener('resize', queueLayout);
-  window.addEventListener('orientationchange', function(){ setTimeout(queueLayout, 120); });
+  window.addEventListener('orientationchange', function(){ setTimeout(queueLayout, 120); setTimeout(queueLayout, 400); });
+  if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener){
+    try { window.screen.orientation.addEventListener('change', queueLayout); } catch (e) { /* ignore */ }
+  }
   if (window.visualViewport && window.visualViewport.addEventListener){
     window.visualViewport.addEventListener('resize', queueLayout);
   }
@@ -1907,6 +2069,8 @@ function bindEvents(){
 var lastTs = 0, acc = 0;
 function frame(ts){
   requestAnimationFrame(frame);
+  /* 폰이 가로로 돌아가 세로 고정 안내가 떠 있는 동안에는 게임을 멈춰 둔다 */
+  if (rotateGateOn){ lastTs = ts; return; }
   if (!lastTs) lastTs = ts;
   var dt = (ts - lastTs) / 1000;
   lastTs = ts;
@@ -1985,6 +2149,8 @@ function init(){
   setSensorUI();
   updateStartNote();
   paintAll();
+  updateFullBtn();
+  updateRotateGate();
   layout();
 
   requestAnimationFrame(frame);
@@ -1996,6 +2162,9 @@ function init(){
       startStage: startStage, onOrientation: onOrientation, physicsStep: physicsStep,
       readTilt: readTilt, calibrate: calibrate, onWin: onWin, layout: layout,
       applySpeedMult: applySpeedMult,
+      enterFullscreen: enterFullscreen, exitFullscreen: exitFullscreen, toggleFullscreen: toggleFullscreen,
+      lockPortrait: lockPortrait, updateRotateGate: updateRotateGate, updateFullBtn: updateFullBtn,
+      isTouchMobile: isTouchMobile,
       getSpeedParams: function(){
         return { GAIN_BASE: GAIN_BASE, MAX_SPEED: MAX_SPEED, GAIN_BASE_ORIGIN: GAIN_BASE_ORIGIN, MAX_SPEED_ORIGIN: MAX_SPEED_ORIGIN, MAX_SUBSTEPS: MAX_SUBSTEPS, BALL_R: BALL_R };
       }
